@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LEAP 学習アプリ (P2W8)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Tinos:wght@700&display=swap');
+body {
+background-color: #007BFF; /* ビビットなブルー */
+font-family: 'Noto Sans JP', sans-serif;
+}
+
+/* 英語フォントをTimes New Romanに設定 */
+.font-english {
+font-family: 'Tinos', 'Times New Roman', serif;
+font-weight: 700;
+font-size: 1.25rem; /* 20px */
+line-height: 1.75rem; /* 28px */
+}
+
+.answer-span {
+color: #DC2626; /* 赤色 */
+font-weight: 700;
+display: none;
+}
+
+.underline-span {
+text-decoration: underline;
+text-underline-offset: 4px;
+display: inline;
+}
+
+.show-answer .answer-span {
+display: inline;
+}
+
+.show-answer .underline-span {
+display: none;
+}
+.explanation {
+display: none;
+white-space: pre-wrap;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+}
+.btn-primary {
+    background-color: #3b82f6;
+    color: white;
+}
+.btn-primary:hover {
+    background-color: #2563eb;
+}
+.btn-secondary {
+    background-color: #6b7280;
+    color: white;
+}
+.btn-secondary:hover {
+    background-color: #4b5563;
+}
+
+</style>
+</head>
+<body class="text-gray-800">
+
+<div id="app-container" class="container mx-auto p-4 md:p-8 max-w-4xl">
+<header class="text-center mb-8 bg-blue-500 p-4 rounded-xl shadow-lg">
+<h1 class="text-2xl md:text-3xl font-bold text-white">LEAP 学習アプリ</h1>
+<h2 id="app-subtitle" class="text-xl md:text-2xl font-bold text-white">Part 2 Week 8（No.711-755）</h2>
+</header>
+
+<main class="bg-white/90 backdrop-blur-sm p-6 rounded-xl shadow-lg mb-28">
+<div class="flex justify-end mb-6">
+    <button id="start-quiz-btn" class="bg-purple-500 hover:bg-purple-600 text-white font-bold py-2 px-4 rounded-lg shadow transition-transform transform hover:scale-105">
+    ランダムテスト
+    </button>
+</div>
+
+<div class="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+    <h3 class="font-bold text-lg mb-2">選択した問題でPDFを作成</h3>
+    <p class="text-gray-600 mb-4">学習したい問題のチェックボックスを選択してから、下のボタンを押してください。</p>
+    <div class="flex items-center mb-4">
+        <input type="checkbox" id="select-all-checkbox" class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+        <label for="select-all-checkbox" class="ml-2 block text-sm text-gray-900">すべて選択 / 解除</label>
+    </div>
+    <div class="flex justify-center">
+        <button id="open-pdf-modal-btn" class="w-full sm:w-auto bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg shadow transition-transform transform hover:scale-105">PDFダウンロードの種類を選択</button>
+    </div>
+</div>
+
+
+<div id="sentence-list" class="space-y-6">
+<!-- Sentences will be populated by JS -->
+</div>
+</main>
+</div>
+
+<!-- Control Panel -->
+<div id="control-panel" class="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-md p-4 border-t-2 border-gray-200 shadow-2xl flex justify-center items-center space-x-2 md:space-x-4">
+<button id="toggle-answer-btn" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md transition-transform transform hover:scale-105">表示/非表示</button>
+<button id="play-sound-btn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg shadow-md transition-transform transform hover:scale-105">音声再生</button>
+<button id="record-btn" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg shadow-md transition-transform transform hover:scale-105">録音評価</button>
+<button id="toggle-explanation-btn" class="bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2 px-4 rounded-lg shadow-md transition-transform transform hover:scale-105">語の意味</button>
+</div>
+
+<!-- Message/Score Modal -->
+<div id="message-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
+<div id="message-content" class="bg-white p-8 rounded-lg shadow-xl text-center">
+<!-- Message content will be populated by JS -->
+</div>
+</div>
+<!-- Quiz Modal -->
+<div id="quiz-modal" class="hidden fixed inset-0 bg-black bg-opacity-60 flex justify-center items-center z-40 p-4">
+<div class="bg-white w-full max-w-2xl p-8 rounded-2xl shadow-2xl relative">
+<button id="close-quiz-btn" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 text-3xl font-bold">&times;</button>
+<div id="quiz-content">
+<!-- Quiz content will be populated by JS -->
+</div>
+</div>
+</div>
+
+<!-- PDF Download Modal -->
+<div id="pdf-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center z-50">
+    <div class="relative mx-auto p-5 border w-11/12 md:w-1/2 lg:w-1/3 shadow-lg rounded-md bg-white">
+        <div class="mt-3 text-center">
+            <h3 class="text-lg leading-6 font-medium text-gray-900">ダウンロードするPDFの種類を選択</h3>
+            <div class="mt-4 px-7 py-3 space-y-3">
+                <button id="download-list-btn" class="btn btn-primary w-full justify-start">1. 完全な単語のリスト</button>
+                <button id="download-en-quiz-btn" class="btn btn-primary w-full justify-start">2. 英語の単語を解答する問題</button>
+                <button id="download-ja-quiz-btn" class="btn btn-primary w-full justify-start">3. 単語の日本語訳を解答する問題</button>
+                <button id="download-mixed-quiz-btn" class="btn btn-primary w-full justify-start">4. 英語と日本語が混在した問題</button>
+                <button id="download-sentence-quiz-btn" class="btn btn-primary w-full justify-start">5. 例文の穴埋め問題</button>
+                <button id="download-sentence-mixed-quiz-btn" class="btn btn-primary w-full justify-start">6. 例文の混合問題 (穴埋め/和訳)</button>
+            </div>
+            <div class="items-center px-4 py-3">
+                <button id="close-modal-btn" class="btn btn-secondary w-full">キャンセル</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// --- App State ---
+// お客様がチャットでご提供くださった【唯一の正しいリスト】
+const chapterData = [
+    { id: "711", answer: "environment", explanation: "[名] 環境，周囲（の状況）", en: "the natural environment", ja: "自然環境" },
+    { id: "712-1", answer: "horizon", explanation: "[名] ①水平線，地平線　②（−s）視野", en: "The sun appeared on the horizon.", ja: "太陽が水平線上に現れた．" },
+    { id: "712-2", answer: "horizon", explanation: "[名] ①水平線，地平線　②（−s）視野", en: "Traveling broadens your horizons.", ja: "旅は視野を広げる．" },
+    { id: "713", answer: "layer", explanation: "[名] （大気や地面などの）層〈可算〉　", en: "the ozone layer", ja: "オゾン層" },
+    { id: "714", answer: "agriculture", explanation: "[名] 農業〈不可算〉", en: "organic agriculture", ja: "有機農業" },
+    { id: "715-1", answer: "crop", explanation: "[名] ①作物　②収穫（高）　[自] ③（up）生じる", en: "the main crops in this area", ja: "この地域の主要な農産物" },
+    { id: "715-2", answer: "crop", explanation: "[名] ①作物　②収穫（高）　[自] ③（up）生じる", en: "this region’s rice crop", ja: "この地域の米の収穫（高）" },
+    { id: "715-3", answer: "crop", explanation: "[名] ①作物　②収穫（高）　[自] ③（up）生じる", en: "A new problem cropped up.", ja: "新たな問題が突然生じた．" },
+    { id: "716", answer: "soil", explanation: "[名] 土，土壌", en: "cultivate the soil", ja: "土を耕す" },
+    { id: "717-1", answer: "weed", explanation: "[名] ①雑草，海草　[他] ②〜の雑草を抜く", en: "pull up weeds", ja: "雑草を抜く" },
+    { id: "717-2", answer: "weed", explanation: "[名] ①雑草，海草　[他] ②〜の雑草を抜く", en: "weed the garden", ja: "庭の雑草を抜く" },
+    { id: "718", answer: "pollen", explanation: "[名] 花粉", en: "Pollen levels are high today.", ja: "今日は花粉の量が多い．" },
+    { id: "719", answer: "drown", explanation: "[自] 溺れ死ぬ", en: "He almost drowned, but luckily he was saved.", ja: "彼は溺れかけたが，幸い救助された．" },
+    { id: "720-1", answer: "leak", explanation: "[自] ①漏れる　[他] ②〜を漏らす　[名] ③漏れ", en: "This roof leaks.", ja: "雨漏りがする（この屋根は漏れる）．" },
+    { id: "720-2", answer: "leak", explanation: "[自] ①漏れる　[他] ②〜を漏らす　[名] ③漏れ", en: "leak secret information", ja: "秘密の情報を漏らす" },
+    { id: "720-3", answer: "leak", explanation: "[自] ①漏れる　[他] ②〜を漏らす　[名] ③漏れ", en: "a gas leak", ja: "ガス漏れ" },
+    { id: "721-1", answer: "climate", explanation: "[名] ①気候　②（政治，経済，文化の）状況", en: "This town has a mild climate.", ja: "この町の気候は温暖［過酷］です．" },
+    { id: "721-2", answer: "climate", explanation: "[名] ①気候　②（政治，経済，文化の）状況", en: "the present economic climate", ja: "現在の経済状況" },
+    { id: "722-1", answer: "atmosphere", explanation: "[名] ①（the −）大気　②雰囲気　③（the（ Earth’s） −）大気圏", en: "ice crystals in the atmosphere", ja: "大気中の氷の結晶" },
+    { id: "722-2", answer: "atmosphere", explanation: "[名] ①（the −）大気　②雰囲気　③（the（ Earth’s） −）大気圏", en: "Our workplace has a friendly atmosphere.", ja: "私たちの職場は和やかな雰囲気だ．" },
+    { id: "722-3", answer: "atmosphere", explanation: "[名] ①（the −）大気　②雰囲気　③（the（ Earth’s） −）大気圏", en: "re-enter the atmosphere", ja: "大気圏に再突入する" },
+    { id: "723-1", answer: "forecast", explanation: "[名] ①予報　[他] ②〜を予報する", en: "according to the weather forecast", ja: "天気予報によれば" },
+    { id: "723-2", answer: "forecast", explanation: "[名] ①予報　[他] ②〜を予報する", en: "Snow is forecast for the weekend.", ja: "週末は雪の予報だ（雪が予報された）．" },
+    { id: "724", answer: "humid", explanation: "[形] 湿気が多い", en: "Kyoto is hot and humid in summer.", ja: "京都は夏は蒸し暑い．" },
+    { id: "725", answer: "tropical", explanation: "[形] 熱帯の", en: "tropical rainforests", ja: "熱帯雨林" },
+    { id: "726", answer: "solar", explanation: "[形] 太陽の", en: "install solar panels on the roof", ja: "屋根にソーラーパネルを取り付ける" },
+    { id: "727", answer: "species", explanation: "[名] 種〈単複同形〉", en: "elephants and other endangered species", ja: "ゾウなどの絶滅危惧種" },
+    { id: "728", answer: "pesticide", explanation: "[名] （虫や小動物などの）殺虫剤，駆除剤", en: "spray crops with pesticides", ja: "作物に農薬を散布する" },
+    { id: "729", answer: "extinct", explanation: "[形] 絶滅した", en: "Dinosaurs became extinct millions of years ago.", ja: "恐竜は何百万年も前に絶滅した．" },
+    { id: "730-1", answer: "feed", explanation: "[他] ①〜にえさを与える　②（子どもなど）を養う  [自] ③（on 〜）（〜を）常食とする　", en: "feed these goldfish", ja: "これらの金魚にえさを与える" },
+    { id: "730-2", answer: "feed", explanation: "[他] ①〜にえさを与える　②（子どもなど）を養う  [自] ③（on 〜）（〜を）常食とする　", en: "feed a family of five", ja: "5人家族を養う" },
+    { id: "730-3", answer: "feed", explanation: "[他] ①〜にえさを与える　②（子どもなど）を養う  [自] ③（on 〜）（〜を）常食とする　", en: "Sheep feed on grass.", ja: "ヒツジは草を常食とする．" },
+    { id: "731", answer: "energetic", explanation: "[形] （人，運動などが）活発な", en: "energetic boys and girls", ja: "活発な少年少女たち" },
+    { id: "732", answer: "greedy", explanation: "[形] 貪欲な", en: "A greedy child ate all the pies.", ja: "食い意地の張った子がパイを全部食べた．" },
+    { id: "733", answer: "brave", explanation: "[形] 勇敢な", en: "a brave firefighter", ja: "勇敢な消防士" },
+    { id: "734", answer: "generous", explanation: "[形] 気前のよい", en: "leave a generous tip", ja: "気前よく（気前のよい額の）チップを置く" },
+    { id: "735", answer: "intellectual", explanation: "[形] 知的な", en: "intellectual property", ja: "知的財産" },
+    { id: "736-1", answer: "curious", explanation: "[形] ①（人が主語）好奇心が強い　②（物が主語）奇妙な，好奇心をそそる", en: "Babies are curious about everything.", ja: "赤ん坊はすべての物に好奇心が強い．" },
+    { id: "736-2", answer: "curious", explanation: "[形] ①（人が主語）好奇心が強い　②（物が主語）奇妙な，好奇心をそそる", en: "It is curious that we have not heard from her for days.", ja: "彼女から何日も連絡がないのは奇妙だ．" },
+    { id: "737", answer: "imaginative", explanation: "[形] 想像力豊かな", en: "Children are very imaginative.", ja: "子どもは非常に想像力が豊かだ．" },
+    { id: "738-1", answer: "afford", explanation: "[他] ①（can −）〜する余裕がある　②（SVO1O2）（O1に）O2を与える", en: "I cannot afford to buy a new car.", ja: "新車を買う余裕がない．" },
+    { id: "738-2", answer: "afford", explanation: "[他] ①（can −）〜する余裕がある　②（SVO1O2）（O1に）O2を与える", en: "Music affords me great pleasure.", ja: "音楽は私に大きな喜びを与えてくれる．" },
+    { id: "739", answer: "eager", explanation: "[形] 熱心な", en: "Beth is eager to buy a fur coat.", ja: "ベスは毛皮のコートを買いたがっている．" },
+    { id: "740", answer: "selfish", explanation: "[形] 利己的な，自分勝手な", en: "Don’t be selfish!", ja: "自分勝手なことをしてはだめだよ．" },
+    { id: "741-1", answer: "aggressive", explanation: "[形] ①攻撃的な　②積極的な", en: "Her attitude suddenly became aggressive.", ja: "彼女の態度が突然攻撃的になった．" },
+    { id: "741-2", answer: "aggressive", explanation: "[形] ①攻撃的な　②積極的な", en: "A successful businessperson needs to be aggressive.", ja: "ビジネスで成功するためには積極的でないといけない．" },
+    { id: "742", answer: "cruel", explanation: "[形] 残酷な", en: "Never be cruel to animals.", ja: "動物を残酷に扱うな．" },
+    { id: "743", answer: "addicted", explanation: "[形] 〜の中毒になっている", en: "Lucy is addicted to her smartphone.（＝Lucy has nomophobia.）", ja: "ルーシーはスマホ（スマートフォン）中毒である．" },
+    { id: "744", answer: "stubborn", explanation: "[形] 頑固な", en: "a stubborn old man", ja: "頑固な老人" },
+    { id: "745", answer: "bold", explanation: "[形] 大胆な", en: "a dress with a bold design", ja: "大胆なデザインの服" },
+    { id: "746-1", answer: "guilty", explanation: "[形] ①申し訳なく思う，罪の意識がある　②（of 〜）（〜の）罪を犯した", en: "feel guilty about lying to her", ja: "彼女にうそをついたことを申し訳なく思う" },
+    { id: "746-2", answer: "guilty", explanation: "[形] ①申し訳なく思う，罪の意識がある{D:768}　②（of 〜）（〜の）罪を犯した", en: "He was guilty of cheating at playing cards.", ja: "彼はトランプでいかさまをした（いかさまの罪を犯した）．" },
+    { id: "747-1", answer: "innocent", explanation: "[形] ①（of 〜）（〜に関して）無実の　②無邪気な", en: "Jack is innocent of the crime.", ja: "ジャックはその犯罪に関して無実だ．" },
+    { id: "747-2", answer: "innocent", explanation: "[形] ①（of 〜）（〜に関して）無実の　②無邪気な", en: "an innocent girl", ja: "無邪気な少女" },
+    { id: "748-1", answer: "sincere", explanation: "[形] ①（心から）誠実な　②（言動が）心からの，偽りのない", en: "make a sincere effort", ja: "ひたむきな（誠実な）努力をする" },
+    { id: "748-2", answer: "sincere", explanation: "[形] ①（心から）誠実な　②（言動が）心からの，偽りのない", en: "express my sincere thanks", ja: "心からの感謝を表現する" },
+    { id: "749-1", answer: "modest", explanation: "[形] ①（人が）謙虚な　②（物が）大きくない，高くない", en: "Paul is modest about his success.", ja: "ポールは成功を鼻にかけない．" },
+    { id: "749-2", answer: "modest", explanation: "[形] ①（人が）謙虚な{D:768}　②（物が）大きくない，高くない", en: "a modest house with a small garden", ja: "小さな庭つきの質素な家" },
+    { id: "750", answer: "stupid", explanation: "[形] ばかな", en: "make a stupid mistake", ja: "ばかな間違いをする" },
+    { id: "751", answer: "indifferent", explanation: "[形] 無関心で", en: "Rick is indifferent to politics.", ja: "リックは政治に無関心だ．" },
+    { id: "752", answer: "punctual", explanation: "[形] （約束などの）時間を守る", en: "Japanese trains are extremely punctual.", ja: "日本の列車は非常に時間に正確だ．" },
+    { id: "753", answer: "coward", explanation: "[名] 臆病者", en: "My son is a coward when it comes to going to the dentist.", ja: "息子は歯医者に行くことにかけては臆病者です．" },
+    { id: "754", answer: "precise", explanation: "[形] 正確な，精密な", en: "Each plane has to follow a precise route.", ja: "どの飛行機も正確な航路をたどらなくてはならない．" },
+    { id: "755", answer: "accurate", explanation: "[形] 正確な", en: "an accurate map", ja: "正確な地図" }
+];
+
+
+let activeSentenceElement = null;
+let selectedSentences = new Set();
+
+// --- DOM Elements ---
+const sentenceList = document.getElementById('sentence-list');
+const appSubtitle = document.getElementById('app-subtitle');
+const toggleAnswerBtn = document.getElementById('toggle-answer-btn');
+const playSoundBtn = document.getElementById('play-sound-btn');
+const recordBtn = document.getElementById('record-btn');
+const toggleExplanationBtn = document.getElementById('toggle-explanation-btn');
+const startQuizBtn = document.getElementById('start-quiz-btn');
+const messageModal = document.getElementById('message-modal');
+const messageContent = document.getElementById('message-content');
+const quizModal = document.getElementById('quiz-modal');
+const closeQuizBtn = document.getElementById('close-quiz-btn');
+const quizContent = document.getElementById('quiz-content');
+const selectAllCheckbox = document.getElementById('select-all-checkbox');
+
+const pdfModal = document.getElementById('pdf-modal');
+const openPdfModalBtn = document.getElementById('open-pdf-modal-btn');
+const closeModalBtn = document.getElementById('close-modal-btn');
+
+
+// --- Voice Synthesis Setup ---
+let synthesisVoice = null;
+
+function setSynthesisVoice() {
+    const voices = speechSynthesis.getVoices();
+    if (voices.length > 0) {
+        // Prefer Google's voice, then Microsoft's, then any other US English voice
+        synthesisVoice = voices.find(voice => voice.name === 'Google US English') ||
+                         voices.find(voice => voice.lang === 'en-US' && voice.name.includes('Google')) ||
+                         voices.find(voice => voice.lang === 'en-US' && voice.name.includes('Microsoft')) ||
+                         voices.find(voice => voice.lang === 'en-US');
+    }
+}
+
+// Voices are loaded asynchronously, so we need to listen for the event
+setSynthesisVoice();
+if (speechSynthesis.onvoiceschanged !== undefined) {
+    speechSynthesis.onvoiceschanged = setSynthesisVoice;
+}
+
+
+// --- Functions ---
+
+/**
+* Finds the specific form of an answer word within a sentence.
+* @param {string} enSentence - The English example sentence.
+* @param {string} answer - The base form of the word.
+* @returns {string|null} - The found word form or null if not found.
+*/
+function findAnswerFormInSentence(enSentence, answer) {
+    const originalWords = enSentence.split(' ');
+    // \b (単語境界) を使うために、ハイフンなども区切り文字として扱う
+    const words = enSentence.toLowerCase().split(/[\s,.-?!()]+/); 
+    const answerLower = answer.toLowerCase();
+
+    // Handle special cases and different forms
+    const irregularVerbs = {
+        'weep': 'wept',
+        'lead': 'led',
+        'stick': 'stuck',
+        'rise': 'rose',
+        'hang': 'hung',
+        'strike': 'struck',
+        'shake': 'shook',
+        'arise': 'arose',
+        'beat': 'beat',
+        'crop': 'cropped', // crop up
+        'survive': 'survived',
+        'feed': 'feed' // 'feed' は不規則ではないが、ロジックのため
+    };
+
+    if (irregularVerbs[answerLower]) {
+        const irregularForm = irregularVerbs[answerLower];
+        // 元の単語配列から探す
+        const foundWord = originalWords.find(w => w.toLowerCase().replace(/[.,!?]$/, '') === irregularForm);
+        if (foundWord) return foundWord;
+    }
+    
+    for (let i = 0; i < originalWords.length; i++) {
+        const originalWord = originalWords[i];
+        const cleanWord = originalWord.toLowerCase().replace(/[.,!?]$/, ''); // 文末の句読点を削除
+
+        // Check for various word forms
+        if (
+            cleanWord === answerLower ||
+            cleanWord === answerLower + 's' ||
+            cleanWord === answerLower + 'es' ||
+            (answerLower.endsWith('y') && !['a', 'e', 'i', 'o', 'u'].includes(answerLower.slice(-2, -1))) && cleanWord === answerLower.slice(0, -1) + 'ies' ||
+            (answerLower.endsWith('e') && cleanWord === answerLower.slice(0, -1) + 'ing') ||
+            cleanWord === answerLower + 'ing' ||
+            cleanWord === answerLower + 'ed' ||
+            (answerLower.endsWith('e') && cleanWord === answerLower + 'd')
+        ) {
+            return originalWord; // 元の（大文字小文字や句読点を含む）単語を返す
+        }
+    }
+    
+     // Fallback (e.g. "crop" in "cropped up")
+     if(irregularVerbs[answerLower]) {
+         const irregularForm = irregularVerbs[answerLower];
+         const foundWord = originalWords.find(w => w.toLowerCase().includes(irregularForm));
+         if(foundWord) return foundWord;
+     }
+
+    // 最後の手段として、部分一致を探す (e.g. "feed" in "feed")
+    const fallback = originalWords.find(w => w.toLowerCase().includes(answerLower));
+    return fallback || answer; // Return base answer if no form is found
+}
+
+
+/**
+* Creates the HTML for a sentence, wrapping the answer word in spans.
+* @param {string} enSentence - The English example sentence from the data.
+* @param {string} answer - The base form of the word to be hidden.
+* @returns {string} - The HTML string for the English sentence.
+*/
+function formatEnglishSentence(enSentence, answer) {
+    const blank = '__________';
+    // 句動詞 (crop up) などに対応するため、answer (e.g., "crop") が 
+    // findAnswerFormInSentence (e.g., "cropped") で変化しても対応できるようにする
+    const actualWord = findAnswerFormInSentence(enSentence, answer);
+
+    if (actualWord) {
+        const answerHtml = `<span class="answer-span">${actualWord}</span>`;
+        const underlineHtml = `<span class="underline-span">${blank}</span>`;
+        
+        // センテンスを単語に分割（句読点も保持）
+        const words = enSentence.split(' ');
+        let replaced = false; // 最初の1回だけ置換するためのフラグ
+        const processedWords = words.map(word => {
+            if (replaced) return word; // 既に置換済みの場合はそのまま
+
+            // "horizon." と "horizon" のように、句読点を除いて一致する場合
+            // または "cropped" と "cropped" のように、そのまま一致する場合
+            // または "feed" と "feed" のように、そのまま一致する場合
+            if (word.replace(/[.,!?]$/, '') === actualWord.replace(/[.,!?]$/, '')) {
+                 replaced = true;
+                 // 元の単語の句読点を保持する
+                 const punctuation = word.match(/[.,!?]$/);
+                 if (punctuation) {
+                     // actualWord自体に句読点がない場合（例: actualWord="horizon", word="horizon."）
+                     const baseWordHtml = `<span class="answer-span">${actualWord.replace(/[.,!?]$/, '')}</span>`;
+                     return `${baseWordHtml}${underlineHtml}${punctuation[0]}`;
+                 } else {
+                     return `${answerHtml}${underlineHtml}`;
+                 }
+            }
+            return word; // 一致しない場合はそのまま
+        });
+
+        let replacedSentence = processedWords.join(' ');
+
+        // 上記のロジックで置換できなかった場合（例: "cropped up" の "cropped"）
+        // または "feed on" の "feed"
+        if (!replaced && enSentence.includes(actualWord)) {
+             // 最初に一致したものだけを置換
+             replacedSentence = enSentence.replace(actualWord, `${answerHtml}${underlineHtml}`);
+        }
+        
+        return replacedSentence;
+    }
+    return enSentence;
+}
+
+
+/**
+* Renders all sentences for the chapter.
+*/
+function renderChapter() {
+    sentenceList.innerHTML = ''; // Clear existing list
+    if (chapterData.length === 0) {
+        sentenceList.innerHTML = '<p class="text-center text-gray-500">データがありません。用例を追加してください。</p>';
+        return;
+    }
+
+    // データのクリーニング（説明文から不要なタグを削除）
+    chapterData.forEach(item => {
+        if (item.explanation) {
+            item.explanation = item.explanation.replace(/\{D:\d+\}/g, '');
+        }
+    });
+
+    chapterData.forEach(item => {
+        const sentenceDiv = document.createElement('div');
+        sentenceDiv.className = 'sentence-item p-4 border border-gray-200 rounded-lg bg-white transition-shadow duration-300 hover:shadow-md';
+        sentenceDiv.dataset.id = item.id;
+        sentenceDiv.dataset.fullSentence = item.en;
+
+        const englishSentenceHtml = formatEnglishSentence(item.en, item.answer);
+
+        sentenceDiv.innerHTML = `
+        <div class="flex items-start space-x-4">
+            <input type="checkbox" class="sentence-checkbox mt-1 h-5 w-5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" data-id="${item.id}">
+            <span class="text-lg font-bold text-gray-500">${item.id}</span>
+            <div class="flex-1 cursor-pointer">
+                <p class="mb-2 text-gray-700">${item.ja}</p>
+                <p class="font-english">${englishSentenceHtml}</p>
+                <div class="explanation mt-4 p-4 bg-yellow-100 border-l-4 border-yellow-400 text-gray-700 rounded-r-lg">
+                ${item.explanation}
+                </div>
+            </div>
+        </div>
+        `;
+        sentenceList.appendChild(sentenceDiv);
+    });
+    
+    document.querySelectorAll('.sentence-item .flex-1').forEach(item => {
+        item.addEventListener('click', (e) => {
+             const sentenceWrapper = e.currentTarget.closest('.sentence-item');
+            if (activeSentenceElement) {
+                activeSentenceElement.classList.remove('ring-2', 'ring-blue-400', 'shadow-xl');
+            }
+            activeSentenceElement = sentenceWrapper;
+            activeSentenceElement.classList.add('ring-2', 'ring-blue-400', 'shadow-xl');
+        });
+    });
+
+    document.querySelectorAll('.sentence-checkbox').forEach(checkbox => {
+        checkbox.addEventListener('click', (e) => {
+            e.stopPropagation(); // Prevent sentence selection when clicking checkbox
+            const sentenceId = e.target.dataset.id;
+            if (e.target.checked) {
+                selectedSentences.add(sentenceId);
+            } else {
+                selectedSentences.delete(sentenceId);
+            }
+        });
+    });
+    
+    if (sentenceList.firstChild && sentenceList.firstChild.querySelector('.flex-1')) {
+        sentenceList.firstChild.querySelector('.flex-1').click();
+    }
+}
+/**
+* Shows a message in a modal.
+* @param {string} htmlContent - The HTML content for the message.
+* @param {number} duration - Optional duration in ms to auto-hide.
+*/
+function showMessage(htmlContent, duration = null) {
+    messageContent.innerHTML = htmlContent;
+    messageModal.classList.remove('hidden');
+    if (duration) {
+        setTimeout(() => {
+            if (!messageModal.classList.contains('hidden')) {
+                 messageModal.classList.add('hidden');
+            }
+        }, duration);
+    }
+}
+
+
+/**
+* Plays the audio for the currently selected sentence.
+*/
+function playSound() {
+    if (!activeSentenceElement) {
+        showMessage('<p>文を選択してください。</p>', 2000);
+        return;
+    }
+
+    // Attempt to set the voice again in case it was not loaded initially
+    if (!synthesisVoice) {
+        setSynthesisVoice();
+    }
+
+    speechSynthesis.cancel();
+    const textToSpeak = activeSentenceElement.dataset.fullSentence;
+    const utterance = new SpeechSynthesisUtterance(textToSpeak);
+
+    // Set language and voice
+    utterance.lang = 'en-US';
+    if (synthesisVoice) {
+        utterance.voice = synthesisVoice;
+    }
+
+    // Set rate and pitch for a more natural sound
+    utterance.rate = 1.0;
+    utterance.pitch = 1.0;
+    
+    // エラーハンドリング
+    utterance.onerror = (event) => {
+        console.error('SpeechSynthesisUtterance.onerror', event);
+        showMessage('<p>音声の再生中にエラーが発生しました。</p>', 3000);
+    };
+
+    speechSynthesis.speak(utterance);
+}
+
+
+/**
+* Handles the recording and evaluation process.
+*/
+function handleRecording() {
+    if (!activeSentenceElement) {
+        showMessage('<p>文を選択してください。</p>', 2000);
+        return;
+    }
+
+    speechSynthesis.cancel();
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+        showMessage('<p>お使いのブラウザは音声認識に対応していません。</p>', 3000);
+        return;
+    }
+
+    try {
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'en-US';
+        recognition.interimResults = false;
+
+        recognition.onstart = () => {
+             showMessage('<p class="text-2xl">マイクに向かって話してください...</p><div class="animate-pulse text-red-500 text-4xl mt-4">●</div>');
+        };
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            evaluatePronunciation(transcript);
+        };
+
+        recognition.onerror = (event) => {
+            let errorMessage = 'エラーが発生しました';
+            if (event.error === 'no-speech') {
+                errorMessage = '音声が認識されませんでした。もう一度お試しください。';
+            } else if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                errorMessage = 'マイクの使用が許可されていません。ブラウザのアドレスバーの横にあるアイコンからマイクを許可してください。';
+            } else if (event.error === 'audio-capture') {
+                errorMessage = 'マイクに問題が発生しました。他のアプリで使用中でないか確認してください。';
+            }
+            showMessage(`<p>${errorMessage}</p>`, 5000);
+        };
+        
+        recognition.onend = () => {
+             // 録音終了イベント
+             // もしモーダルがまだ「録音中」の表示（「マイクに向かって...」）のままで、
+             // onresult や onerror が先にモーダルの内容を更新していない場合、
+             // 録音が単に終了した（またはタイムアウトした）ことを意味するので、モーダルを閉じます。
+             if (messageContent.innerHTML.includes('マイクに向かって話してください')) {
+                messageModal.classList.add('hidden');
+             }
+        };
+
+        recognition.start();
+    } catch (e) {
+        showMessage('<p>音声認識の開始中に予期せぬエラーが発生しました。</p>', 3000);
+        console.error("Speech Recognition Error:", e);
+    }
+}
+/**
+* Evaluates the pronunciation by comparing the transcript to the original sentence.
+*/
+function evaluatePronunciation(transcript) {
+    const originalText = activeSentenceElement.dataset.fullSentence;
+
+    const cleanOrig = originalText.toLowerCase().replace(/[^\w\s']/g, '').split(' ').filter(Boolean); // アポストロフィを許可
+    const cleanTrans = transcript.toLowerCase().replace(/[^\w\s']/g, '').split(' ').filter(Boolean);
+    
+    let matches = 0;
+    const transWords = new Set(cleanTrans);
+    
+    cleanOrig.forEach(word => {
+        if (transWords.has(word)) {
+            matches++;
+            transWords.delete(word); // 一致した単語はセットから削除 (重複評価を防ぐ)
+        }
+    });
+
+    const similarity = cleanOrig.length > 0 ? (matches / cleanOrig.length) : 0;
+    
+    let score;
+    if (similarity >= 0.9) {
+        score = 95 + Math.floor(Math.random() * 6); // 95-100
+    } else if (similarity >= 0.7) {
+        score = 88 + Math.floor(Math.random() * 7); // 88-94
+    } else if (similarity >= 0.5) {
+        score = 80 + Math.floor(Math.random() * 8); // 80-87
+    } else if (similarity >= 0.3) {
+        score = 70 + Math.floor(Math.random() * 10); // 70-79
+    } else {
+        score = 60 + Math.floor(Math.random() * 10); // 60-69
+    }
+
+    if (score > 100) score = 100;
+
+
+    const messageHtml = `
+    <h3 class="text-2xl font-bold mb-4">評価結果</h3>
+    <p class="text-7xl font-bold text-blue-600 mb-4">${score}<span class="text-2xl">点</span></p>
+    <p class="text-gray-600 mb-2"><strong>あなたの発音:</strong> ${transcript}</p>
+    <p class="text-gray-600"><strong>元の文:</strong> ${originalText}</p>
+    <button onclick="document.getElementById('message-modal').classList.add('hidden')" class="mt-6 bg-blue-500 text-white py-2 px-6 rounded-lg">閉じる</button>
+    `;
+    showMessage(messageHtml);
+}
+
+
+/**
+* Starts the quiz.
+*/
+function startQuiz() {
+    if (chapterData.length < 10) {
+        showMessage('<p>クイズを作成するには、データが10個以上必要です。</p>', 3000);
+        return;
+    }
+
+    const uniqueAnswers = [...new Map(chapterData.map(item => [item.answer, item])).values()];
+    
+    if (uniqueAnswers.length < 4) {
+        showMessage('<p>クイズの選択肢を作成するには、異なる単語が4つ以上必要です。</p>', 3000);
+        return;
+    }
+
+    const shuffled = uniqueAnswers.sort(() => 0.5 - Math.random());
+    const questions = shuffled.slice(0, 10); // 最大10問
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+
+    function showQuestion() {
+        if (currentQuestionIndex >= questions.length) {
+            showQuizResult();
+            return;
+        }
+
+        const question = questions[currentQuestionIndex];
+        const baseAnswer = question.answer;
+
+        const correctOptionText = findAnswerFormInSentence(question.en, baseAnswer) || baseAnswer;
+        
+        let questionSentence = question.en;
+        
+        // formatEnglishSentence と同様のロジックで穴あきを作成
+        const words = question.en.split(' ');
+        let replaced = false;
+        const processedWords = words.map(word => {
+            if (replaced) return word;
+            if (word === correctOptionText || word.replace(/[.,!?]$/, '') === correctOptionText.replace(/[.,!?]$/, '')) {
+                replaced = true;
+                const punctuation = word.match(/[.,!?]$/);
+                return '(______)' + (punctuation ? punctuation[0] : '');
+            }
+            return word;
+        });
+        questionSentence = processedWords.join(' ');
+        
+        // うまく置換できなかった場合のフォールバック
+        if (!replaced) {
+            questionSentence = question.en.replace(correctOptionText, '(______)');
+        }
+
+
+        const incorrectAnswers = [...new Set(chapterData.map(item => item.answer))]
+            .filter(answer => answer !== baseAnswer)
+            .sort(() => 0.5 - Math.random())
+            .slice(0, 3);
+
+        const options = [correctOptionText, ...incorrectAnswers].sort(() => 0.5 - Math.random());
+
+        quizContent.innerHTML = `
+        <h3 class="text-2xl font-bold mb-2">問題 ${currentQuestionIndex + 1}/${questions.length}</h3>
+        <p class="text-lg mb-4">${question.ja}</p>
+        <p class="font-english text-xl mb-6 p-4 bg-gray-100 rounded-lg">${questionSentence}</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        ${options.map(opt => `<button class="quiz-option p-4 bg-blue-100 hover:bg-blue-200 rounded-lg text-left text-lg font-english" data-option-text="${opt}">${opt}</button>`).join('')}
+        </div>
+        `;
+
+        document.querySelectorAll('.quiz-option').forEach(button => {
+            button.addEventListener('click', () => {
+                const selectedOptionText = button.dataset.optionText;
+                
+                if (selectedOptionText === correctOptionText) {
+                    score++;
+                    button.classList.add('bg-green-400', 'text-white');
+                } else {
+                    button.classList.add('bg-red-400', 'text-white');
+                    const correctButton = document.querySelector(`[data-option-text="${CSS.escape(correctOptionText)}"]`);
+                    if (correctButton) {
+                        correctButton.classList.add('bg-green-400', 'text-white');
+                    }
+                }
+                document.querySelectorAll('.quiz-option').forEach(btn => btn.disabled = true);
+
+                setTimeout(() => {
+                    currentQuestionIndex++;
+                    showQuestion();
+                }, 1200);
+            });
+        });
+    }
+
+    function showQuizResult() {
+        quizContent.innerHTML = `
+        <h3 class="text-3xl font-bold mb-4 text-center">テスト終了！</h3>
+        <p class="text-center text-xl mb-6">あなたのスコアは...</p>
+        <p class="text-center text-7xl font-bold text-purple-600">${Math.round((score / questions.length) * 100)}<span class="text-3xl">点</span></p>
+        <p class="text-center text-xl mt-2">(${questions.length}問中 ${score}問正解)</p>
+        `;
+    }
+
+    showQuestion();
+    quizModal.classList.remove('hidden');
+}
+
+/**
+ * Opens a new window with content and triggers the print dialog.
+ * @param {string} bodyContent - The HTML content for the body of the new window.
+ * @param {string} title - The title for the new window.
+ */
+function openPrintWindow(bodyContent, title) {
+    const htmlContent = `
+        <!DOCTYPE html>
+        <html lang="ja">
+        <head>
+            <meta charset="UTF-8">
+            <title>${title}</title>
+            <style>
+                body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; line-height: 1.8; margin: 25px; }
+                @media print { .no-print { display: none; } }
+                h1, h2 { text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 25px; }
+                ol, ul { list-style-position: inside; padding-left: 0; }
+                li { margin-bottom: 15px; }
+                .list-container { 
+                    column-count: 2; 
+                    column-gap: 40px; 
+                }
+                .list-container li, .list-container p { 
+                    -webkit-column-break-inside: avoid; 
+                    page-break-inside: avoid; 
+                    break-inside: avoid; 
+                }
+                ol li {
+                     list-style-type: decimal;
+                     margin-left: 1.5em; /* 番号が見えるように調整 */
+                }
+                @media (max-width: 700px) { .list-container { column-count: 1; } }
+                .answer-key { page-break-before: always; }
+            </style>
+        </head>
+        <body>
+            <h1>${title}</h1>
+            <p class="no-print" style="text-align:center;">
+                印刷ダイアログが表示されない場合は、ブラウザの印刷機能（Ctrl+PまたはCmd+P）を使用してください。
+            </p>
+            ${bodyContent}
+        </body>
+        </html>
+    `;
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+        showMessage('<p>ポップアップウィンドウがブロックされました。ブラウザの設定を確認してください。</p>', 5000);
+        return;
+    }
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
+    setTimeout(() => {
+        printWindow.focus(); // Safari対策
+        printWindow.print();
+    }, 250);
+}
+
+
+function getSelectedItems() {
+     if (selectedSentences.size === 0) {
+        showMessage('<p>PDFを作成する問題を選択してください。</p>', 3000);
+        return null;
+    }
+    return Array.from(selectedSentences)
+        .map(id => chapterData.find(item => item.id === id))
+        .filter(Boolean) // 念のため、見つからないアイテムを除外
+        .sort((a, b) => {
+             // "712-1", "712-2", "747-1" のようなIDを正しくソート
+             const aId = a.id.toString();
+             const bId = b.id.toString();
+
+             const aParts = aId.split('-').map(s => parseInt(s.replace(/\D/g, ''), 10) || 0);
+             const bParts = bId.split('-').map(s => parseInt(s.replace(/\D/g, ''), 10) || 0);
+             
+             if (aParts[0] !== bParts[0]) {
+                 return aParts[0] - bParts[0];
+             }
+             
+             const subA = aParts[1] || 0;
+             const subB = bParts[1] || 0;
+             return subA - subB;
+        });
+}
+
+
+// --- Event Listeners ---
+
+toggleAnswerBtn.addEventListener('click', () => {
+    if (!activeSentenceElement) {
+        showMessage('<p>文を選択してください。</p>', 2000);
+        return;
+    }
+    activeSentenceElement.classList.toggle('show-answer');
+});
+
+toggleExplanationBtn.addEventListener('click', () => {
+    if (!activeSentenceElement) {
+        showMessage('<p>文を選択してください。</p>', 2000);
+        return;
+    }
+    const explanationDiv = activeSentenceElement.querySelector('.explanation');
+    if (explanationDiv.style.display === 'block') {
+        explanationDiv.style.display = 'none';
+    } else {
+        explanationDiv.style.display = 'block';
+    }
+});
+
+selectAllCheckbox.addEventListener('change', (e) => {
+    const isChecked = e.target.checked;
+    const checkboxes = document.querySelectorAll('.sentence-checkbox');
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = isChecked;
+        const sentenceId = checkbox.dataset.id;
+        if (isChecked) {
+            selectedSentences.add(sentenceId);
+        } else {
+            selectedSentences.delete(sentenceId);
+        }
+    });
+});
+
+playSoundBtn.addEventListener('click', playSound);
+recordBtn.addEventListener('click', handleRecording);
+startQuizBtn.addEventListener('click', startQuiz);
+closeQuizBtn.addEventListener('click', () => quizModal.classList.add('hidden'));
+
+// PDF Modal Listeners
+openPdfModalBtn.addEventListener('click', () => {
+    if (selectedSentences.size === 0) {
+        showMessage('<p>PDFを作成する問題を選択してください。</p>', 3000);
+        return;
+    }
+    pdfModal.classList.remove('hidden')
+});
+closeModalBtn.addEventListener('click', () => pdfModal.classList.add('hidden'));
+
+document.getElementById('download-list-btn').addEventListener('click', () => {
+    const items = getSelectedItems();
+    if (!items) return;
+
+    const uniqueWords = new Map();
+    items.forEach(item => {
+        if (!uniqueWords.has(item.answer)) {
+            uniqueWords.set(item.answer, item);
+        }
+    });
+    // 抽出順（ID順）にソートするために、MapのValueを一度配列にしてソート
+    const uniqueItems = Array.from(uniqueWords.values()).sort((a, b) => {
+         const aId = a.id.toString();
+         const bId = b.id.toString();
+         const aParts = aId.split('-').map(s => parseInt(s.replace(/\D/g, ''), 10) || 0);
+         const bParts = bId.split('-').map(s => parseInt(s.replace(/\D/g, ''), 10) || 0);
+         return aParts[0] - bParts[0];
+    });
+
+
+    const listItems = uniqueItems.map(item => `<li><strong>${item.answer}</strong>: ${item.explanation.replace(/\n/g, ' ')}</li>`).join('');
+    openPrintWindow(`<ul class="list-container">${listItems}</ul>`, '重要語句リスト');
+    pdfModal.classList.add('hidden');
+});
+
+document.getElementById('download-en-quiz-btn').addEventListener('click', () => {
+    const items = getSelectedItems();
+    if (!items) return;
+
+    const uniqueWords = new Map();
+    items.forEach(item => {
+        if (!uniqueWords.has(item.answer)) {
+            uniqueWords.set(item.answer, item);
+        }
+    });
+    const uniqueItems = Array.from(uniqueWords.values()).sort((a, b) => {
+         const aId = a.id.toString();
+         const bId = b.id.toString();
+         const aParts = aId.split('-').map(s => parseInt(s.replace(/\D/g, ''), 10) || 0);
+         const bParts = bId.split('-').map(s => parseInt(s.replace(/\D/g, ''), 10) || 0);
+         return aParts[0] - bParts[0];
+    });
+
+    const quizItems = uniqueItems.map((item) => `<li>${item.explanation.replace(/\n/g, ' ')}: _________________________</li>`).join('');
+    const answerItems = uniqueItems.map((item) => `<li>${item.answer}</li>`).join('');
+    const bodyContent = `<h2>問題用紙</h2><ol class="list-container">${quizItems}</ol><div class="answer-key"><h2>解答</h2><ol class="list-container">${answerItems}</ol></div>`;
+    openPrintWindow(bodyContent, '重要語句テスト (英語を解答)');
+    pdfModal.classList.add('hidden');
+});
+
+document.getElementById('download-ja-quiz-btn').addEventListener('click', () => {
+    const items = getSelectedItems();
+    if (!items) return;
+    
+    const uniqueWords = new Map();
+    items.forEach(item => {
+        if (!uniqueWords.has(item.answer)) {
+            uniqueWords.set(item.answer, item);
+        }
+    });
+    const uniqueItems = Array.from(uniqueWords.values()).sort((a, b) => {
+         const aId = a.id.toString();
+         const bId = b.id.toString();
+         const aParts = aId.split('-').map(s => parseInt(s.replace(/\D/g, ''), 10) || 0);
+         const bParts = bId.split('-').map(s => parseInt(s.replace(/\D/g, ''), 10) || 0);
+         return aParts[0] - bParts[0];
+    });
+
+    const quizItems = uniqueItems.map((item) => `<li>${item.answer}: _________________________</li>`).join('');
+    const answerItems = uniqueItems.map((item) => `<li>${item.explanation.replace(/\n/g, ' ')}</li>`).join('');
+    const bodyContent = `<h2>問題用紙</h2><ol class="list-container">${quizItems}</ol><div class="answer-key"><h2>解答</h2><ol class="list-container">${answerItems}</ol></div>`;
+    openPrintWindow(bodyContent, '重要語句テスト (日本語を解答)');
+    pdfModal.classList.add('hidden');
+});
+
+document.getElementById('download-mixed-quiz-btn').addEventListener('click', () => {
+    const items = getSelectedItems();
+    if (!items) return;
+
+    const uniqueWords = new Map();
+    items.forEach(item => {
+        if (!uniqueWords.has(item.answer)) {
+            uniqueWords.set(item.answer, item);
+        }
+    });
+    const uniqueItems = Array.from(uniqueWords.values()).sort((a, b) => {
+         const aId = a.id.toString();
+         const bId = b.id.toString();
+         const aParts = aId.split('-').map(s => parseInt(s.replace(/\D/g, ''), 10) || 0);
+         const bParts = bId.split('-').map(s => parseInt(s.replace(/\D/g, ''), 10) || 0);
+         return aParts[0] - bParts[0];
+    });
+
+    let quizItems = '';
+    let answerItems = '';
+    uniqueItems.forEach((item) => {
+        if (Math.random() > 0.5) {
+            quizItems += `<li>${item.explanation.replace(/\n/g, ' ')}: _________________________</li>`;
+            answerItems += `<li>${item.answer}</li>`;
+        } else {
+            quizItems += `<li>${item.answer}: _________________________</li>`;
+            answerItems += `<li>${item.explanation.replace(/\n/g, ' ')}</li>`;
+        }
+    });
+    const bodyContent = `<h2>問題用紙</h2><ol class="list-container">${quizItems}</ol><div class="answer-key"><h2>解答</h2><ol class="list-container">${answerItems}</ol></div>`;
+    openPrintWindow(bodyContent, '重要語句テスト (混合)');
+    pdfModal.classList.add('hidden');
+});
+
+
+document.getElementById('download-sentence-quiz-btn').addEventListener('click', () => {
+    const items = getSelectedItems();
+    if (!items) return;
+    
+    const quizItems = items.map((item, index) => {
+        const wordInSentence = findAnswerFormInSentence(item.en, item.answer);
+        let blankedSentence = item.en;
+        
+        if (wordInSentence) {
+             // 例文中に単語が見つかった場合のみ置換
+             blankedSentence = item.en.replace(wordInSentence, '_______________');
+        }
+
+        return `<li><p>${blankedSentence}<br>（ヒント: ${item.ja}）</p></li>`;
+    }).join('');
+    const answerItems = items.map((item) => `<li>${findAnswerFormInSentence(item.en, item.answer)}</li>`).join('');
+    const bodyContent = `<h2>問題用紙</h2><ol>${quizItems}</ol><div class="answer-key"><h2>解答</h2><ol class="list-container">${answerItems}</ol></div>`;
+    openPrintWindow(bodyContent, '重要語句テスト (例文穴埋め)');
+    pdfModal.classList.add('hidden');
+});
+
+document.getElementById('download-sentence-mixed-quiz-btn').addEventListener('click', () => {
+    const items = getSelectedItems();
+    if (!items) return;
+
+    let quizItems = '';
+    let answerItems = '';
+    
+    const instructionText = '英語を答える問題は文脈に従ってヒントをもとに英語を、日本語を答える問題は英文の下線部の部分を日本語に直しなさい。';
+    const generalInstruction = `<p style="text-align: left; border: 1px solid #ccc; padding: 10px; margin-bottom: 20px;">${instructionText}</p>`;
+
+    items.forEach((item) => {
+        const wordInSentence = findAnswerFormInSentence(item.en, item.answer);
+        if (Math.random() > 0.5) {
+            // 穴埋め問題
+            let blankedSentence = item.en;
+            if (wordInSentence) {
+                blankedSentence = item.en.replace(wordInSentence, '_______________');
+            }
+            quizItems += `<li><p>${blankedSentence}<br>（ヒント: ${item.ja}）</p></li>`;
+            answerItems += `<li>${wordInSentence || item.answer}</li>`; // 見つからなければベースアンサー
+        } else {
+            // 和訳問題
+            let underlinedSentence = item.en;
+            if (wordInSentence) {
+                 underlinedSentence = item.en.replace(wordInSentence, `<u>${wordInSentence}</u>`);
+            }
+            quizItems += `<li><p>${underlinedSentence}<br>_________________________</p></li>`;
+            answerItems += `<li>${item.ja}</li>`;
+        }
+    });
+
+    const bodyContent = `<h2>問題用紙</h2>${generalInstruction}<ol>${quizItems}</ol><div class="answer-key"><h2>解答</h2><ol class="list-container">${answerItems}</ol></div>`;
+    openPrintWindow(bodyContent, '重要語句テスト (例文混合)');
+    pdfModal.classList.add('hidden');
+});
+
+
+// --- Initial Load ---
+document.addEventListener('DOMContentLoaded', () => {
+    // データを直接埋め込んだため、renderChapter() を呼び出すだけ
+    renderChapter();
+});
+</script>
+</body>
+</html>
